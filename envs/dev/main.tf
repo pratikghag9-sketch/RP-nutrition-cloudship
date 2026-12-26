@@ -56,7 +56,7 @@ output "ecr_repository_url" {
 module "secrets" {
   source = "../../modules/secrets"
 
-  secret_names = ["rp-nutrition/dev/jwt-secret"]
+  secret_names = ["rp-nutrition/dev/jwt-secret", "rp-nutrition/dev/database-url"]
 }
 
 output "secret_arns" {
@@ -87,11 +87,11 @@ module "ecs" {
   image                 = "${module.ecr.repository_url}:v2"
 
   environment = {
-    DATABASE_URL = "postgresql://placeholder:placeholder@localhost:5432/placeholder"
   }
 
   secrets = {
     JWT_SECRET_KEY = module.secrets.secret_arns["rp-nutrition/dev/jwt-secret"]
+    DATABASE_URL   = module.secrets.secret_arns["rp-nutrition/dev/database-url"]
   }
 
   depends_on = [module.alb]
@@ -104,3 +104,13 @@ output "ecs_cluster_name" {
 output "ecs_service_name" {
   value = module.ecs.service_name
 }
+
+module "rds" {
+  source                    = "../../modules/rds"
+  name                      = "rp-cloudship-dev"
+  vpc_id                    = module.vpc.vpc_id
+  subnet_ids                = module.vpc.private_subnet_ids
+  allowed_security_group_id = module.ecs.task_security_group_id
+}
+output "rds_endpoint" { value = module.rds.endpoint }
+output "rds_master_secret_arn" { value = module.rds.master_secret_arn }
