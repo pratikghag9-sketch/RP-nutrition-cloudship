@@ -106,6 +106,10 @@ resource "aws_ecs_task_definition" "this" {
 }
 
 resource "aws_ecs_service" "this" {
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+
   name                              = "${var.name}-svc"
   cluster                           = aws_ecs_cluster.this.id
   task_definition                   = aws_ecs_task_definition.this.arn
